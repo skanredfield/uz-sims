@@ -20,6 +20,9 @@ def init_small_test_grid() -> Grid:
     grid.set_cell_type(6, 5, CellType.FOREST)
     grid.set_cell_type(6, 6, CellType.FOREST)
 
+    grid.set_cell_type(2, 0, CellType.FIRE)
+    grid.set_cell_type(0, 2, CellType.ASH)
+
     return grid
 
 #endregion

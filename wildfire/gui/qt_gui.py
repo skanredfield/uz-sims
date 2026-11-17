@@ -1,10 +1,9 @@
 import sys
 from typing import ClassVar
 
-from PySide6.QtCore import Qt, QObject, Signal, Slot
-from PySide6.QtGui import QPaintEvent, QMouseEvent, QPainter, QPen, QBrush, QColor
+from PySide6.QtCore import Qt, Signal, Slot
+from PySide6.QtGui import QBrush, QColor, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
-    QSizePolicy,
     QApplication,
     QComboBox,
     QGridLayout,
@@ -12,42 +11,13 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
-    QBoxLayout
 )
 
 
-# class _ColorButton(QPushButton):
-
-#     def __init__(self, text: str, fg_color_name_or_hex: str, bg_color_name_or_hex: str):
-#         super().__init__()
-
-#         self.setFlat(True)
-#         self.setMinimumSize(10, 10)
-
-#         self.setText(text)
-
-#         # note that "border: none" was required for the style to work correctly
-#         self.setStyleSheet(_ColorButton.getStyleString(fg_color_name_or_hex, bg_color_name_or_hex))
-#         self.show()
-
-#     @classmethod
-#     def getStyleString(cls, fg_color_name_or_hex: str, bg_color_name_or_hex: str) -> str:
-#         return f"""
-#             QPushButton:!pressed {{
-#                 color: {fg_color_name_or_hex}; 
-#                 background-color: {bg_color_name_or_hex};
-#                 border: none;
-#             }}
-#             QPushButton:pressed {{
-#                 color: {fg_color_name_or_hex}; 
-#                 background-color: {bg_color_name_or_hex};
-#                 border: none;
-#             }}
-#         """
-
-class _WindowBasedButtonsGrid(QWidget):
+class _CellsGridWidget(QWidget):
 
     mouse_click_signal = Signal(str)
 
@@ -59,18 +29,27 @@ class _WindowBasedButtonsGrid(QWidget):
         self.gap_size = gap_size
         self.double_gap_size = gap_size * 2
 
+        self.cell_colors = []
+        for i in range(self.num_rows):
+            self.cell_colors.append([])
+            for _ in range(self.num_cols):
+                self.cell_colors[i].append("#B3EF69")
+
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
+    def setCellColor(self, row: int, col: int, color: str) -> None:
+        self.cell_colors[row][col] = color
+
+    def requestUpdate(self) -> None:
+        self.update()
 
     def paintEvent(self, event: QPaintEvent):
         painter = QPainter(self)
 
         pen = QPen(QColor("#775F62"), 1, Qt.PenStyle.SolidLine)
         painter.setPen(pen)
-        # painter.setPen(Qt.PenStyle.NoPen)
-        
-        brush = QBrush(QColor("#B3EF69"), Qt.BrushStyle.SolidPattern)
-        painter.setBrush(brush)
+
+        brush = QBrush(Qt.BrushStyle.SolidPattern)
 
         self.cell_width_w_gaps = int(self.width() / (self.num_cols))
         self.cell_height_w_gaps = int(self.height() / (self.num_rows))
@@ -81,6 +60,8 @@ class _WindowBasedButtonsGrid(QWidget):
             x = i * self.cell_width_w_gaps
             for j in range(self.num_rows):
                 y = j * self.cell_height_w_gaps
+                brush.setColor(QColor(self.cell_colors[j][i]))
+                painter.setBrush(brush)
                 painter.drawRect(x + self.gap_size, y + self.gap_size, 
                                  self.cell_width_wout_gaps, self.cell_height_wout_gaps
                 )
@@ -114,7 +95,7 @@ class _WindowBasedButtonsGrid(QWidget):
         
 class _MainWindow(QMainWindow):
 
-    def __init__(self, grid: _WindowBasedButtonsGrid):
+    def __init__(self, grid: _CellsGridWidget):
         super().__init__()
 
         self.setWindowTitle("Wildfire")
@@ -168,7 +149,7 @@ class _MainWindow(QMainWindow):
         self.infoLabel.setText(val)
 
     def closeEvent(self, event):
-        # TODO
+        # FIXME: need to insure a proper handling of premature quitting
         # if self.worker_thread.isRunning():
         #     self.worker_thread.quit() 
         #     self.worker_thread.wait() 
@@ -178,23 +159,24 @@ class _MainWindow(QMainWindow):
 
 class QTRenderer:
 
+    # TODO: find a proper place for the color map like this
     mapping: ClassVar[dict[int, tuple[str, str, str]]] = {
-        1: (" ", "white", "black"),
-        2: ("O", "white", "snow"),
-        3: ("T", "white", "green"),
-        4: ("F", "white", "red"),
-        5: ("C", "white", "darkgray"),
-        6: ("A", "white", "gray"),
+        1: (" ", "white", "#000000"),
+        2: ("O", "white", "#DDDEDB"),
+        3: ("T", "white", "#B3EF69"),
+        4: ("F", "white", "#DE3308"),
+        5: ("C", "white", "#2F302D"),
+        6: ("A", "white", "#72746F"),
     }
 
     def __init__(self):
         # self.grid = QVBoxLayout()
-        # self.grid.setSiz(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        # self.grid.setSize(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         # self.grid.setSpacing(5)
         self.initialized = False
 
-    def _create_qt_grid(self, list2d: list[list[int]]) -> QGridLayout:
-        self._window_based_buttons_grid = _WindowBasedButtonsGrid(len(list2d), len(list2d[0]), 3)
+    def _create_qt_grid(self, list2d: list[list[int]], spacing: int) -> QGridLayout:
+        self._window_based_buttons_grid = _CellsGridWidget(len(list2d), len(list2d[0]), spacing)
         # for row in range(len(list2d)):
             # for col in range(len(list2d[row])):
                 # char, fg, bg = QTRenderer.mapping.get(list2d[row][col], ("-", "white", "black"))
@@ -208,20 +190,28 @@ class QTRenderer:
 
         self.initialized = True
 
+    # TODO: implement cell state visual update
+    def _update_cells(self, list2d: list[list[int]]) -> None:
+        for row in range(len(list2d)):
+            for col in range(len(list2d[row])):
+                char, fg, bg = QTRenderer.mapping.get(list2d[row][col], ("-", "white", "black"))
+                self._window_based_buttons_grid.setCellColor(row, col, bg)
+        self._window_based_buttons_grid.requestUpdate()
 
-    def render_grid(self, list2d: list[list[int]]):
+    def render_grid(self, list2d: list[list[int]], spacing: int = 3):
         app = QApplication.instance()
         if not app:
             app = QApplication(sys.argv)
 
-        self._create_qt_grid(list2d)
+        self._create_qt_grid(list2d, spacing)
         window = _MainWindow(self._window_based_buttons_grid)
         window.show()
         sys.exit(app.exec())
         
     def refresh_grid(self, list2d: list[list[int]]):
-        # TODO: problem
-        self._create_qt_grid(list2d)
+        # TODO: not slow, but needs optimizing
+        self._update_cells(list2d)
+        # self._create_qt_grid(list2d)
 
     def finalize_rendering(self):
         pass

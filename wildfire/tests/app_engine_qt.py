@@ -51,8 +51,8 @@ class QTEngineTest:
 
     def __init__(self):
         self.config = Config()
-        # self.grid = init_small_test_grid()
-        self.grid = init_grid(10, 10)
+        self.grid = init_small_test_grid()
+        # self.grid = init_grid(100, 100)
         self.renderer = QTRenderer()
 
         self.config.is_deterministic = True
@@ -67,12 +67,13 @@ class QTEngineTest:
         self.logic_thread.finished.connect(self.logic_thread.deleteLater)
         self.logic_thread.start()
 
-        self.renderer.render_grid(self.grid.tolist2d())
+        self.renderer.render_grid(self.grid.tolist2d(), 1)
 
     @Slot(int)
     def update_ui(self, val: int) -> None:
         print(f"Update with val: {val}")
         if val > 0:
+            # TODO: pass only a list of cell that have new states
             self.renderer.refresh_grid(self.grid.tolist2d())
         else:
             # TODO: finalize and quit
