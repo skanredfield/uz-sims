@@ -33,7 +33,7 @@ class _CellsGridWidget(QWidget):
         for i in range(self.num_rows):
             self.cell_colors.append([])
             for _ in range(self.num_cols):
-                self.cell_colors[i].append("#B3EF69")
+                self.cell_colors[i].append("")
 
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 

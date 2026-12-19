@@ -13,8 +13,8 @@ from src.core.config import Config
 from src.core.engine import gather_updateable, init_small_test_grid, init_grid, sim_advance_state
 
 config = Config()
-# grid = init_small_test_grid()
-grid = init_grid(20, 20)
+grid = init_small_test_grid()
+# grid = init_grid(100, 100)
 renderer = ConsoleRenderer()
 
 config.is_deterministic = False
@@ -37,19 +37,22 @@ def run_logic_loop(is_running: threading.Event):
             is_running.clear()
         state_queue.put(grid.tolist2d())
 
+def run_render_loop(is_running_flag: threading.Event):
+    while is_running_flag.is_set():
+        while not state_queue.empty():
+            try:
+                current_grid = state_queue.get_nowait()
+                renderer.refresh_grid(current_grid)
+                state_queue.task_done()
+            except queue.Empty:
+                pass
 
-renderer.render_grid(grid.tolist2d())
+        render_clock.tick(60)
+
+render_thread = threading.Thread(target=run_render_loop, daemon=True, args=(is_running_flag,))
+render_thread.start()
 
 logic_thread = threading.Thread(target=run_logic_loop, daemon=True, args=(is_running_flag,))
 logic_thread.start()
 
-while is_running_flag.is_set():
-    while not state_queue.empty():
-        try:
-            current_grid = state_queue.get_nowait()
-            renderer.refresh_grid(current_grid)
-            state_queue.task_done()
-        except queue.Empty:
-            pass
-
-    render_clock.tick(60)
+renderer.render_grid(grid.tolist2d())

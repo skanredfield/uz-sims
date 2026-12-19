@@ -19,6 +19,8 @@ dependencies = [
     "setuptools>=84.0.0",
     "shiboken6",
     "shiboken6-generator",
+    "textual>=8.2.8",
+    "textual-dev>=1.8.0",
 ]
 
 [project.scripts]
