@@ -8,8 +8,7 @@ class CellType(Enum):
     FIRE = 4
     CINDER = 5
     ASH = 6
-    GRASS = 7
-    ROCK = 8
+    ROCK = 7
     
     
 class Cell:
@@ -32,5 +31,5 @@ class Cell:
         return Cell(CellType.ROCK, row, col, fuel01=0.0)
     
     @staticmethod
-    def create_dry_grass(row: int, col: int):
-        return Cell(CellType.GRASS, row, col, fuel01=1.0)
+    def create_forest(row: int, col: int):
+        return Cell(CellType.FOREST, row, col, fuel01=1.0)

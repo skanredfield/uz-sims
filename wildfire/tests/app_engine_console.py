@@ -10,11 +10,15 @@ import threading
 from gui.console_gui import ConsoleRenderer
 from src.core.clock import Clock
 from src.core.config import Config
-from src.core.engine import gather_updateable, init_small_test_grid, init_grid, sim_advance_state
+from src.core.engine import Engine
+
+
+# internal to this .py file and not to be used elsewhere
+_engine = Engine()
 
 config = Config()
-grid = init_small_test_grid()
-# grid = init_grid(100, 100)
+grid = _engine.init_small_test_grid()
+# grid = _engine.init_grid(100, 100)
 renderer = ConsoleRenderer()
 
 config.is_deterministic = False
@@ -32,8 +36,8 @@ def run_logic_loop(is_running: threading.Event):
     
     while is_running.is_set():
         dt = logic_clock.tick(2.5)
-        gather_updateable(grid)
-        if not sim_advance_state(grid, config, dt):
+        _engine.gather_initial_updateables(grid)
+        if not _engine.sim_advance_state(grid, config, dt):
             is_running.clear()
         state_queue.put(grid.tolist2d())
 

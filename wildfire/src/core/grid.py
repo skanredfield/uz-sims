@@ -1,5 +1,3 @@
-from collections import deque
-
 from cell import Cell, CellType
 
 
@@ -11,7 +9,6 @@ class Grid:
         self.num_burning_cells = 0
         self.fire_origins: list[Cell] = []
         self._cells: list[Cell] = []
-        self._update_queue: list[Cell] = deque()
 
     def get_cell(self, row: int, col: int) -> Cell | None:
         if row >= 0 and col >= 0 and row < self.num_rows and col < self.num_cols:
@@ -44,16 +41,6 @@ class Grid:
         if type == CellType.FIRE:
             self.fire_origins.append(cell)
             self.num_burning_cells += 1
-
-    #TODO: move to engine or somewhere else
-    def enqueue_for_update(self, cell: Cell):
-        self._update_queue.append(cell)
-
-    def get_cell_for_update(self) -> Cell:
-        return self._update_queue.pop()
-    
-    def are_updates_finished(self) -> bool:
-        return len(self._update_queue) <= 0
 
     #TODO: perhaps move to interfaces.py
     # also note that this must not be used in update calls

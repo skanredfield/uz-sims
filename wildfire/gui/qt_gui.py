@@ -1,7 +1,7 @@
 import sys
 from typing import ClassVar
 
-from PySide6.QtCore import Qt, Signal, Slot
+from PySide6.QtCore import Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QBrush, QColor, QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QApplication,
@@ -95,8 +95,10 @@ class _CellsGridWidget(QWidget):
         
 class _MainWindow(QMainWindow):
 
-    def __init__(self, grid: _CellsGridWidget):
+    def __init__(self, grid: _CellsGridWidget, ui_ready_functor: (...)):
         super().__init__()
+
+        self.ui_ready_functor = ui_ready_functor
 
         self.setWindowTitle("Wildfire")
         self.resize(1000, 800)
@@ -144,6 +146,11 @@ class _MainWindow(QMainWindow):
         widget.setLayout(layout)
         self.setCentralWidget(widget)
 
+    def showEvent(self, event):
+        super().showEvent(event)
+
+        QTimer.singleShot(0.5, self.ui_ready_functor)
+
     @Slot(str)
     def onCellClicked(self, val):
         self.infoLabel.setText(val)
@@ -169,25 +176,16 @@ class QTRenderer:
         6: ("A", "white", "#72746F"),
     }
 
-    def __init__(self):
+    def __init__(self, ui_ready_functor: (...)):
         # self.grid = QVBoxLayout()
         # self.grid.setSize(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         # self.grid.setSpacing(5)
+        self._ui_ready_functor = ui_ready_functor
         self.initialized = False
 
     def _create_qt_grid(self, list2d: list[list[int]], spacing: int) -> QGridLayout:
         self._window_based_buttons_grid = _CellsGridWidget(len(list2d), len(list2d[0]), spacing)
-        # for row in range(len(list2d)):
-            # for col in range(len(list2d[row])):
-                # char, fg, bg = QTRenderer.mapping.get(list2d[row][col], ("-", "white", "black"))
-                # if not self.initialized:
-                    # self.grid.addWidget(_ColorButton(char, fg, bg), row, col)
-                # else:
-                
-                    # widget = self.grid.itemAtPosition(row, col).widget()
-                    # widget.setText(char)
-                    # widget.setStyleSheet(_ColorButton.getStyleString(fg, bg))
-
+        self._update_cells(list2d)
         self.initialized = True
 
     # TODO: implement cell state visual update
@@ -199,14 +197,11 @@ class QTRenderer:
         self._window_based_buttons_grid.requestUpdate()
 
     def render_grid(self, list2d: list[list[int]], spacing: int = 3):
-        app = QApplication.instance()
-        if not app:
-            app = QApplication(sys.argv)
+        self._app = QApplication.instance()
+        if not self._app:
+            self._app = QApplication(sys.argv)
 
         self._create_qt_grid(list2d, spacing)
-        window = _MainWindow(self._window_based_buttons_grid)
-        window.show()
-        sys.exit(app.exec())
         
     def refresh_grid(self, list2d: list[list[int]]):
         # TODO: not slow, but needs optimizing
@@ -215,6 +210,11 @@ class QTRenderer:
 
     def finalize_rendering(self):
         pass
+
+    def run_app(self):
+        window = _MainWindow(self._window_based_buttons_grid, self._ui_ready_functor)
+        window.show()
+        sys.exit(self._app.exec())
 
 
 
